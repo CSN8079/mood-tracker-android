@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动图标前景：蓝紫底色上的笑脸 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 脸 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,27 a27,27 0 1,0 0.01,0 z" />
+    <!-- 腮红 -->
+    <path
+        android:fillColor="#FFF2A6C4"
+        android:pathData="M37.6,57.5 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z" />
+    <path
+        android:fillColor="#FFF2A6C4"
+        android:pathData="M63.6,57.5 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 z" />
+    <!-- 眼睛 -->
+    <path
+        android:fillColor="#FF4E4EC9"
+        android:pathData="M41.3,48 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0 z" />
+    <path
+        android:fillColor="#FF4E4EC9"
+        android:pathData="M60.3,48 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0 z" />
+    <!-- 微笑 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF4E4EC9"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.6"
+        android:pathData="M43,59 Q54,71 65,59" />
+</vector>

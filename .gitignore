@@ -1,0 +1,27 @@
+# Gradle
+.gradle/
+build/
+
+# 本机配置（SDK 路径等）
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+.kotlin/
+*.iml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# 构建产物与签名文件
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+!debug.keystore

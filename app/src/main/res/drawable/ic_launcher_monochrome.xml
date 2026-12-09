@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动图标的单色层（Android 13+ 主题图标）：只保留剪影，眼睛和微笑用镂空表现 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M54,27 a27,27 0 1,0 0.01,0 z
+                            M41.3,48 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0 z
+                            M60.3,48 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0 z
+                            M42.5,58.5 Q54,73 65.5,58.5 Q54,67.5 42.5,58.5 z" />
+</vector>

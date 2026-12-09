@@ -1,0 +1,12 @@
+# 文本文件统一使用 LF 换行：gradlew 只有保持 LF 才能在 Git Bash、Linux 和 macOS 上直接执行
+* text=auto eol=lf
+
+# Windows 批处理必须使用 CRLF
+*.bat text eol=crlf
+
+# 二进制文件不做换行符转换
+*.jar binary
+*.png binary
+*.apk binary
+*.aab binary
+*.keystore binary

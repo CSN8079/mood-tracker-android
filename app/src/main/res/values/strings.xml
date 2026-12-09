@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">心情记录器</string>
+
+    <!-- 底部导航 -->
+    <string name="tab_record">记录</string>
+    <string name="tab_timeline">时间线</string>
+    <string name="tab_trends">趋势</string>
+    <string name="tab_insights">总结</string>
+
+    <!-- 通用操作 -->
+    <string name="action_back">返回</string>
+    <string name="action_confirm">确定</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">保存</string>
+    <string name="action_saving">保存中…</string>
+    <string name="action_delete">删除</string>
+    <string name="action_record_now">去记一笔</string>
+    <string name="delete_confirm_title">删除这条记录？</string>
+    <string name="delete_confirm_body">删除后无法恢复。</string>
+
+    <string name="today">今天</string>
+    <string name="yesterday">昨天</string>
+    <string name="entry_time_mood">%1$s · %2$s</string>
+    <string name="day_average">日均 %1$s</string>
+
+    <!-- 记录 -->
+    <string name="record_title">记录心情</string>
+    <string name="record_date_today">今天 · %1$s</string>
+    <string name="record_date_backfill">补记 · %1$s</string>
+    <string name="record_pick_date_title">这条心情属于哪一天？</string>
+    <string name="record_mood_question">现在的心情是？</string>
+    <string name="record_note_placeholder">今天发生了什么？想到什么就写什么</string>
+    <string name="record_tags_title">和哪些事有关？</string>
+    <string name="record_day_entries_title">这一天的记录</string>
+    <string name="record_saved">已记录：%1$s %2$s</string>
+    <string name="record_save_failed">保存失败，请重试</string>
+
+    <!-- 时间线 -->
+    <string name="timeline_title">时间线</string>
+    <string name="timeline_entry_count">%1$d 条记录</string>
+    <string name="timeline_empty_title">还没有记录</string>
+    <string name="timeline_empty_body">记下第一条心情，时间线就从这里开始。</string>
+
+    <!-- 编辑 -->
+    <string name="edit_title">编辑记录</string>
+    <string name="edit_recorded_time">记录于 %1$s</string>
+    <string name="edit_saved">已保存修改</string>
+    <string name="edit_deleted">已删除记录</string>
+    <string name="edit_not_found">这条记录不存在</string>
+    <string name="edit_save_failed">保存失败，请重试</string>
+
+    <!-- 统计区间 -->
+    <string name="range_7">近 7 天</string>
+    <string name="range_30">近 30 天</string>
+    <string name="range_90">近 90 天</string>
+
+    <!-- 趋势 -->
+    <string name="trends_chart_title">心情走势</string>
+    <string name="trends_chart_hint">点按或左右滑动可查看某一天</string>
+    <string name="trends_chart_no_record">无记录</string>
+    <string name="trends_chart_description">%1$s 至 %2$s 的每日平均心情走势，其中 %3$d 天有记录</string>
+    <string name="stat_average">平均心情</string>
+    <string name="stat_recorded">记录天数</string>
+    <string name="stat_recorded_value">%1$d/%2$d 天</string>
+    <string name="stat_entry_count">共 %1$d 条</string>
+    <string name="stat_best_day">最好的一天</string>
+    <string name="stat_streak">连续记录</string>
+    <string name="stat_streak_value">%1$d 天</string>
+    <string name="stat_longest_streak">区间内最长 %1$d 天</string>
+    <string name="distribution_title">心情构成</string>
+    <string name="distribution_count">%1$d 次</string>
+    <string name="tag_mood_title">标签与心情</string>
+    <string name="tag_mood_count">%1$d 次</string>
+    <string name="trends_empty_title">还没有可统计的记录</string>
+    <string name="trends_empty_body">记下几天心情，这里会出现你的心情曲线和统计。</string>
+
+    <!-- 总结 -->
+    <string name="insights_empty_title">记录还不够多</string>
+    <string name="insights_summary_title">这段时间</string>
+    <string name="insights_suggestions_title">给你的建议</string>
+    <string name="insights_disclaimer">总结由本机根据你的记录自动生成，仅供参考，不能替代专业的医疗或心理评估。如果你长时间情绪低落、难以自行缓解，请和信任的人聊聊，或拨打全国心理援助热线 12356 寻求帮助。</string>
+</resources>
