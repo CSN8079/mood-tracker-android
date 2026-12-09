@@ -7,6 +7,8 @@
 - **总结建议**：在本机根据记录生成，不需要联网，也不上传任何数据
 - Kotlin + Jetpack Compose + Room，Material 3 设计，支持深色模式
 
+**下载安装**：前往 [Releases 页面](https://github.com/CSN8079/mood-tracker-android/releases/latest) 下载最新的 `MoodTracker-vX.Y.Z.apk`，支持 Android 8.0 及以上。
+
 ![浅色模式下的四个页面](docs/screenshots/overview-light.png)
 
 ![深色模式下的四个页面](docs/screenshots/overview-dark.png)
@@ -83,7 +85,7 @@
 | 构建 | Gradle 8.14.3（Kotlin DSL + 版本目录）、AGP 8.13.0、JDK 17 目标 |
 | 测试 | JUnit 4、kotlinx-coroutines-test、Robolectric 4.18.1、Compose UI Test |
 
-应用不申请任何权限，数据库只保存在本机。`minSdk 26`，`targetSdk 34`。
+应用不申请任何需要用户授权的权限，也不联网，数据库只保存在本机。`minSdk 26`，`targetSdk 34`。
 
 ## 项目结构
 
@@ -123,7 +125,7 @@
 ### 环境
 
 - JDK 17 或更高
-- Android SDK：`platforms;android-34` 和 `build-tools;34.0.0`
+- Android SDK：`platforms;android-34` 和 `build-tools;35.0.0`（AGP 8.13 的最低要求）
 - 不需要 Android Studio，命令行即可完成构建；用 Android Studio 打开本工程也可以
 
 在 `local.properties` 中写入 SDK 路径（Windows 下路径里的冒号和反斜杠需要转义），或者设置 `ANDROID_HOME` 环境变量：
@@ -138,7 +140,8 @@ sdk.dir=D\:\\Android\\Sdk
 # 调试版 APK：app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleDebug
 
-# 发布版 APK（未签名，约 1.4 MB）：app/build/outputs/apk/release/app-release-unsigned.apk
+# 发布版 APK（约 1.5 MB）：app/build/outputs/apk/release/app-release.apk
+# 工程根目录有 keystore.properties 时自动签名，否则输出未签名的 app-release-unsigned.apk
 ./gradlew assembleRelease
 
 # 全部单元测试
@@ -155,6 +158,24 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 测试首次运行时，Robolectric 会从 Maven Central 下载 Android 框架的运行时包，需要保持网络畅通。
+
+### 发布版签名
+
+Releases 里的安装包用一把自签名密钥签名，仅供个人安装。密钥和密码保存在工程根目录的 `keystore.properties` 和 `release-keystore/` 里，两者都不入库，所以克隆下来的工程构建出的 release 包是未签名的。需要签名时自己生成一把密钥并填写 `keystore.properties`：
+
+```bash
+keytool -genkeypair -keystore release-keystore/mood-tracker-release.jks -storetype PKCS12 \
+  -alias mood-tracker -keyalg RSA -keysize 2048 -validity 10000
+```
+
+```properties
+storeFile=release-keystore/mood-tracker-release.jks
+storePassword=密钥库密码
+keyAlias=mood-tracker
+keyPassword=密钥密码
+```
+
+用不同密钥签出的安装包无法覆盖安装已有的版本，用户需要先卸载再装，所以请妥善备份密钥。
 
 > Windows 上如果工程放在含中文的路径下，`testDebugUnitTest` 可能报找不到测试类（`ClassNotFoundException`）。这是 JDK 读取启动参数文件时的编码问题，与工程本身无关，把工程放到纯英文路径下运行即可；`assembleDebug` 不受影响。
 

@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -6,6 +7,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
+
+// 发布版的签名信息放在工程根目录的 keystore.properties（不入库）。
+// 文件存在时 release 包会用它签名，不存在时保持未签名，其他人克隆后照常可以构建。
+val keystoreProperties: Properties? = File(rootProject.projectDir, "keystore.properties")
+    .takeIf { it.isFile }
+    ?.inputStream()
+    ?.use { stream -> Properties().apply { load(stream) } }
 
 android {
     namespace = "io.github.csn8079.moodtracker"
@@ -21,10 +29,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        keystoreProperties?.let { properties ->
+            create("release") {
+                storeFile = rootProject.file(properties.getProperty("storeFile"))
+                storePassword = properties.getProperty("storePassword")
+                keyAlias = properties.getProperty("keyAlias")
+                keyPassword = properties.getProperty("keyPassword")
+                // 启用 v3：minSdk 26 起 v2 已能保证安装，v3 为日后更换密钥留出余地
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -57,9 +79,6 @@ android {
             }
         }
     }
-
-    // 与 compileSdk 34 配套的构建工具版本
-    buildToolsVersion = "34.0.0"
 }
 
 kotlin {

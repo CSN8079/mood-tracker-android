@@ -5,6 +5,12 @@ build/
 # 本机配置（SDK 路径等）
 local.properties
 
+# 发布版签名：密钥和密码只放在本机，丢失后已安装的用户无法覆盖升级
+keystore.properties
+*.jks
+*.keystore
+/release-keystore/
+
 # Android Studio / IntelliJ
 .idea/
 .kotlin/
