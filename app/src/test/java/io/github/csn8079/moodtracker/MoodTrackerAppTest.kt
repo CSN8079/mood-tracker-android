@@ -16,11 +16,13 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -74,7 +76,7 @@ class MoodTrackerAppTest {
             repository.add(
                 level = MoodLevel.fromScore(mood)!!,
                 note = note,
-                tags = tags.toList(),
+                tags = tags.map { it.id }.toSet(),
                 date = LocalDate.now().minusDays(daysAgo),
                 time = LocalTime.of(20, 15),
                 zone = ZoneId.systemDefault(),
@@ -149,9 +151,20 @@ class MoodTrackerAppTest {
         snapshot("${prefix}02_record_filled")
 
         composeRule.onNodeWithText(string(R.string.tab_timeline)).performClick()
-        waitForText(string(R.string.day_average, "4.0"))
-        composeRule.onNodeWithText(string(R.string.yesterday)).assertIsDisplayed()
+        // 先拍下时间线的初始状态：筛选行、曲线卡和今天的记录
+        waitForText(string(R.string.timeline_chart_title))
+        composeRule.onNodeWithText(string(R.string.today)).assertIsDisplayed()
+        composeRule.onNodeWithText(string(R.string.day_average, "3.0")).assertIsDisplayed()
         snapshot("${prefix}03_timeline")
+        // “昨天”的分组头在首屏之外；滚过曲线卡后它就会出现。
+        // stickyHeader 吸顶/离开时节点会短暂离开语义树，所以只断言“存在 + 有一份可见”，不做精确定位
+        composeRule.onNode(hasScrollAction() and hasAnyDescendant(hasText(string(R.string.timeline_chart_title))))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 1_200f) }
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(string(R.string.yesterday)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithText(string(R.string.yesterday)).onLast().assertIsDisplayed()
+        composeRule.onAllNodesWithText(string(R.string.day_average, "4.0")).onLast().assertIsDisplayed()
 
         composeRule.onNodeWithText(string(R.string.tab_trends)).performClick()
         waitForText(string(R.string.trends_chart_title))
@@ -160,19 +173,32 @@ class MoodTrackerAppTest {
         composeRule.onNode(hasContentDescription("走势", substring = true)).performTouchInput { click(center) }
         snapshot("${prefix}05_trends_selected_day")
 
+        // 切到“按次”粒度：每条记录按真实时间排列
+        composeRule.onNodeWithText(string(R.string.granularity_by_entry)).performClick()
+        waitForText(string(R.string.trends_chart_entry_hint))
+        composeRule.onNode(hasContentDescription("记录走势", substring = true)).performTouchInput { click(center) }
+        snapshot("${prefix}06_trends_entry_chart")
+        // 切回按天，后面的统计卡不变
+        composeRule.onNodeWithText(string(R.string.granularity_by_day)).performClick()
+        waitForText(string(R.string.trends_chart_hint))
+
         // 往下滚动，分别拍下“心情构成”和最底下的“标签与心情”
         composeRule.onNodeWithText(string(R.string.distribution_count, 3)).performScrollTo().assertIsDisplayed()
-        snapshot("${prefix}06_trends_distribution")
+        snapshot("${prefix}07_trends_distribution")
         // performScrollTo 只做最小滚动，这里直接把整页滚到底
         composeRule.onNode(hasScrollAction() and hasAnyDescendant(hasText(string(R.string.tag_mood_title))))
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }
         composeRule.onAllNodesWithText(string(R.string.tag_mood_count, 6)).onLast().assertIsDisplayed()
-        snapshot("${prefix}07_trends_tags")
+        snapshot("${prefix}08_trends_tags")
 
         composeRule.onNodeWithText(string(R.string.tab_insights)).performClick()
         waitForText(string(R.string.insights_suggestions_title))
         composeRule.onNodeWithText(string(R.string.insights_summary_title)).assertIsDisplayed()
-        snapshot("${prefix}08_insights")
+        snapshot("${prefix}09_insights")
+
+        composeRule.onNodeWithText(string(R.string.tab_settings)).performClick()
+        waitForText(string(R.string.settings_data_title))
+        snapshot("${prefix}10_settings")
     }
 
     @Test

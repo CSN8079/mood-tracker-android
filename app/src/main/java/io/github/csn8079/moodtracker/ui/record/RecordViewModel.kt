@@ -2,10 +2,11 @@ package io.github.csn8079.moodtracker.ui.record
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.csn8079.moodtracker.data.AddTagResult
 import io.github.csn8079.moodtracker.data.MoodEntry
 import io.github.csn8079.moodtracker.data.MoodRepository
 import io.github.csn8079.moodtracker.domain.model.MoodLevel
-import io.github.csn8079.moodtracker.domain.model.Tag
+import io.github.csn8079.moodtracker.domain.model.MoodTag
 import io.github.csn8079.moodtracker.ui.TodayAware
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -32,13 +33,19 @@ data class RecordUiState(
     val date: LocalDate = today,
     val mood: MoodLevel? = null,
     val note: String = "",
-    val tags: Set<Tag> = emptySet(),
+    /** 选中的标签 id。 */
+    val tags: Set<String> = emptySet(),
+    /** 标签目录：内置 + 自定义。 */
+    val catalog: List<MoodTag> = emptyList(),
     val dayEntries: DayEntries? = null,
     val isSaving: Boolean = false,
 ) {
     /** 当前选中日期上的记录；还在等待数据库返回时为空。 */
     val entriesOnDate: List<MoodEntry>
         get() = dayEntries?.takeIf { it.date == date }?.entries.orEmpty()
+
+    /** 已有记录的标签显示名，供下方“这一天的记录”解析。 */
+    val tagLabels: Map<String, String> get() = catalog.associate { it.id to it.label }
 
     val canSave: Boolean get() = mood != null && !isSaving
 }
@@ -64,11 +71,17 @@ class RecordViewModel(
 
     init {
         viewModelScope.launch {
-            combine(repository.entries, uiState.map { it.date }.distinctUntilChanged()) { entries, date ->
+            combine(
+                repository.entries,
+                repository.catalog,
+                uiState.map { it.date }.distinctUntilChanged(),
+            ) { entries, catalog, date ->
                 val epochDay = date.toEpochDay()
-                DayEntries(date, entries.filter { it.epochDay == epochDay })
+                Triple(DayEntries(date, entries.filter { it.epochDay == epochDay }), catalog, date)
             }
-                .collect { day -> _uiState.update { it.copy(dayEntries = day) } }
+                .collect { (day, catalog, _) ->
+                    _uiState.update { it.copy(dayEntries = day, catalog = catalog) }
+                }
         }
     }
 
@@ -76,8 +89,24 @@ class RecordViewModel(
 
     fun updateNote(text: String) = _uiState.update { it.copy(note = text.take(MoodRepository.MAX_NOTE_LENGTH)) }
 
-    fun toggleTag(tag: Tag) = _uiState.update { state ->
-        state.copy(tags = if (tag in state.tags) state.tags - tag else state.tags + tag)
+    fun toggleTag(id: String) = _uiState.update { state ->
+        state.copy(tags = if (id in state.tags) state.tags - id else state.tags + id)
+    }
+
+    /** 新建自定义标签；返回错误提示，成功返回 null。 */
+    suspend fun createTag(rawLabel: String): String? = when (val result = repository.addCustomTag(rawLabel)) {
+        is AddTagResult.Added -> null
+        AddTagResult.Duplicate -> "已经有同名的标签了"
+        AddTagResult.Invalid -> "名称不能为空"
+    }
+
+    /** 删除自定义标签；选中状态里也把它去掉。 */
+    fun deleteTag(tag: MoodTag) {
+        if (tag.builtin) return
+        viewModelScope.launch {
+            repository.deleteCustomTag(tag.id)
+            _uiState.update { it.copy(tags = it.tags - tag.id) }
+        }
     }
 
     /** 改为补记某一天；不允许选到今天以后。 */

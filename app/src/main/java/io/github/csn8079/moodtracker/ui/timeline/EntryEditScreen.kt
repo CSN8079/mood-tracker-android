@@ -129,10 +129,13 @@ fun EntryEditScreen(
                     EntryFormFields(
                         selectedMood = state.mood,
                         note = state.note,
+                        catalog = state.catalog,
                         selectedTags = state.tags,
                         onSelectMood = viewModel::selectMood,
                         onNoteChange = viewModel::updateNote,
                         onToggleTag = viewModel::toggleTag,
+                        onCreateTag = viewModel::createTag,
+                        onDeleteTag = viewModel::deleteTag,
                         enabled = !state.isSaving,
                     )
                 }

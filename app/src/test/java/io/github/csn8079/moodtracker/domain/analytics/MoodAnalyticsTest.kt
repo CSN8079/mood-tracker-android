@@ -19,7 +19,7 @@ class MoodAnalyticsTest {
     private val today = LocalDate.of(2026, 12, 9)
 
     private fun statsOf(rangeDays: Int, vararg entries: MoodEntry): PeriodStats =
-        MoodAnalytics.summarize(entries.toList(), start, start.plusDays(rangeDays - 1L))
+        MoodAnalytics.summarize(entries.toList(), start, start.plusDays(rangeDays - 1L), Tag.labelMap())
 
     @Test
     fun entriesOutsideTheRangeAreIgnored() {
@@ -150,9 +150,27 @@ class MoodAnalyticsTest {
             entry(5, start.plusDays(1), Tag.EXERCISE),
             entry(2, start.plusDays(2), Tag.WORK),
         )
-        assertEquals(listOf(Tag.EXERCISE, Tag.WORK, Tag.FRIENDS), stats.tagStats.map { it.tag })
+        assertEquals(listOf(Tag.EXERCISE.id, Tag.WORK.id, Tag.FRIENDS.id), stats.tagStats.map { it.id })
+        assertEquals(listOf("运动", "工作", "朋友"), stats.tagStats.map { it.label })
         assertEquals(2, stats.tagStats.first().count)
         assertEquals(4.5, stats.tagStats.first().average, 1e-9)
+    }
+
+    @Test
+    fun unregisteredTagIdsAreNotCounted() {
+        // 目录里没有的标签 id（比如删除过的自定义标签）不参与统计
+        val stats = statsOf(3, entry(3, start, time = start.atTime(12, 0)).copy(tags = "u_gone"))
+        assertEquals(emptyList<TagStat>(), stats.tagStats)
+    }
+
+    @Test
+    fun entryPointsKeepTheRealTimeOrder() {
+        val morning = entry(2, start, time = start.atTime(8, 0))
+        val evening = entry(5, start, time = start.atTime(21, 30))
+        val nextDay = entry(4, start.plusDays(1), time = start.plusDays(1).atTime(9, 0))
+        val stats = statsOf(2, evening, nextDay, morning)
+        assertEquals(listOf(morning.createdAt, evening.createdAt, nextDay.createdAt), stats.entryPoints.map { it.time })
+        assertEquals(listOf(2, 5, 4), stats.entryPoints.map { it.score })
     }
 
     @Test

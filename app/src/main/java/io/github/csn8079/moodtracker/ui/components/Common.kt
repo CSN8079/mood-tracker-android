@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -125,20 +128,29 @@ fun EmptyState(
     }
 }
 
-/** 可选的统计区间：近 7 / 30 / 90 天。 */
+/** 可选的统计区间：近 7 / 30 / 90 天、近半年、近一年。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RangeSelector(
     selectedDays: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val options = listOf(7 to R.string.range_7, 30 to R.string.range_30, 90 to R.string.range_90)
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (days, labelRes) ->
-            SegmentedButton(
+    val options = listOf(
+        7 to R.string.range_7,
+        30 to R.string.range_30,
+        90 to R.string.range_90,
+        180 to R.string.range_180,
+        365 to R.string.range_365,
+    )
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { (days, labelRes) ->
+            FilterChip(
                 selected = days == selectedDays,
                 onClick = { onSelect(days) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                 label = { Text(stringResource(labelRes)) },
             )
         }

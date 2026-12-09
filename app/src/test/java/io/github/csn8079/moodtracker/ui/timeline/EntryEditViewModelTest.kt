@@ -4,6 +4,7 @@ import io.github.csn8079.moodtracker.data.MoodRepository
 import io.github.csn8079.moodtracker.domain.model.MoodLevel.GREAT
 import io.github.csn8079.moodtracker.domain.model.MoodLevel.LOW
 import io.github.csn8079.moodtracker.domain.model.Tag
+import io.github.csn8079.moodtracker.util.FakeCustomTagDao
 import io.github.csn8079.moodtracker.util.FakeMoodEntryDao
 import io.github.csn8079.moodtracker.util.Fixtures
 import io.github.csn8079.moodtracker.util.Fixtures.TODAY
@@ -31,6 +32,7 @@ import java.time.LocalDateTime
 @OptIn(ExperimentalCoroutinesApi::class)
 class EntryEditViewModelTest {
     private val dao = FakeMoodEntryDao()
+    private val customTags = FakeCustomTagDao()
     private val recordedAt = LocalDateTime.of(2026, 12, 1, 21, 30)
     private var entryId = 0L
 
@@ -49,7 +51,7 @@ class EntryEditViewModelTest {
     )
 
     private fun viewModelFor(id: Long = entryId, clock: () -> LocalDate = { TODAY }) =
-        EntryEditViewModel(MoodRepository(dao), id, Fixtures.ZONE, clock)
+        EntryEditViewModel(MoodRepository(dao, customTags), id, Fixtures.ZONE, clock)
 
     @Test
     fun theEntryIsLoadedIntoTheForm() = runTest {
@@ -63,7 +65,9 @@ class EntryEditViewModelTest {
         assertFalse(state.loading)
         assertEquals(LOW, state.mood)
         assertEquals("原本的笔记", state.note)
-        assertEquals(setOf(Tag.WORK), state.tags)
+        assertEquals(setOf(Tag.WORK.id), state.tags)
+        // 目录在加载时一并就绪，“工作”能解析出显示名
+        assertEquals("工作", state.tagLabels[Tag.WORK.id])
         assertEquals(recordedAt.toLocalDate(), state.date)
         assertTrue(state.canSave)
     }
@@ -83,8 +87,8 @@ class EntryEditViewModelTest {
 
         viewModel.selectMood(GREAT)
         viewModel.updateNote("改过的笔记")
-        viewModel.toggleTag(Tag.WORK)
-        viewModel.toggleTag(Tag.FRIENDS)
+        viewModel.toggleTag(Tag.WORK.id)
+        viewModel.toggleTag(Tag.FRIENDS.id)
         viewModel.changeDate(TODAY.minusDays(1))
         viewModel.save()
         advanceUntilIdle()
@@ -146,7 +150,7 @@ class EntryEditViewModelTest {
     @Test
     fun theTimelineMarksTodayFromTheCurrentDate() = runTest {
         var now = TODAY
-        val viewModel = TimelineViewModel(MoodRepository(FakeMoodEntryDao()), Fixtures.ZONE) { now }
+        val viewModel = TimelineViewModel(MoodRepository(FakeMoodEntryDao(), FakeCustomTagDao()), Fixtures.ZONE) { now }
         backgroundScope.launch { viewModel.uiState.collect() }
         advanceUntilIdle()
         assertEquals(TODAY, viewModel.uiState.value.today)
@@ -168,5 +172,22 @@ class EntryEditViewModelTest {
         assertEquals(listOf(TODAY.minusDays(1), TODAY.minusDays(3)), groups.map { it.date })
         assertEquals(listOf(yesterdayEvening, yesterdayMorning), groups[0].entries)
         assertEquals(3.5, groups[0].average, 1e-9)
+    }
+
+    @Test
+    fun entriesCanBeFilteredByTagAndByDays() {
+        val today = entry(3, TODAY, tags = arrayOf(Tag.EXERCISE))
+        val threeDaysAgo = entry(4, TODAY.minusDays(2), tags = arrayOf(Tag.WORK))
+        val tenDaysAgo = entry(2, TODAY.minusDays(9), tags = arrayOf(Tag.WORK, Tag.EXERCISE))
+        val all = listOf(today, threeDaysAgo, tenDaysAgo)
+
+        // 标签筛选：只留带“运动”的
+        assertEquals(listOf(today, tenDaysAgo), TimelineViewModel.filter(all, TODAY, Tag.EXERCISE.id, null))
+        // 时间筛选：近 7 天
+        assertEquals(listOf(today, threeDaysAgo), TimelineViewModel.filter(all, TODAY, null, 7))
+        // 两个条件叠加：三天前和十天前的这两条都带着“工作”
+        assertEquals(listOf(threeDaysAgo, tenDaysAgo), TimelineViewModel.filter(all, TODAY, Tag.WORK.id, 10))
+        // 没有筛选时原样返回
+        assertEquals(all, TimelineViewModel.filter(all, TODAY, null, null))
     }
 }

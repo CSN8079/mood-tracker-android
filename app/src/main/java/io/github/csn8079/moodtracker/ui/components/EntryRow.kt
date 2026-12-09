@@ -57,10 +57,12 @@ fun EntryRow(
     zone: ZoneId,
     modifier: Modifier = Modifier,
     maxNoteLines: Int = 3,
+    /** 标签 id → 显示名；没传时标签行整体隐藏。 */
+    tagLabels: Map<String, String> = emptyMap(),
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val level = entry.level
-    val tags = entry.tagList
+    val labels = entry.tagIds.mapNotNull { tagLabels[it] }
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
@@ -85,9 +87,9 @@ fun EntryRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (tags.isNotEmpty()) {
+            if (labels.isNotEmpty()) {
                 Text(
-                    text = tags.joinToString(" · ") { it.label },
+                    text = labels.joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,

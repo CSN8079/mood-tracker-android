@@ -7,6 +7,7 @@
     <string name="tab_timeline">时间线</string>
     <string name="tab_trends">趋势</string>
     <string name="tab_insights">总结</string>
+    <string name="tab_settings">设置</string>
 
     <!-- 通用操作 -->
     <string name="action_back">返回</string>
@@ -24,6 +25,21 @@
     <string name="entry_time_mood">%1$s · %2$s</string>
     <string name="day_average">日均 %1$s</string>
 
+    <!-- 标签 -->
+    <string name="tag_add">添加</string>
+    <string name="tag_create_title">新建标签</string>
+    <string name="tag_create_label">标签名称</string>
+    <string name="tag_create_duplicate">已经有同名的标签了</string>
+    <string name="tag_delete_title">删除标签「%1$s」？</string>
+    <string name="tag_delete_body">不会改动已有的记录；带这个标签的旧记录将不再显示标签。</string>
+
+    <!-- 筛选 -->
+    <string name="filter_all_tags">全部标签</string>
+    <string name="filter_all_time">全部时间</string>
+    <string name="filter_clear">清除筛选</string>
+    <string name="filter_empty_title">没有匹配的记录</string>
+    <string name="filter_empty_body">换个标签或时间范围试试。</string>
+
     <!-- 记录 -->
     <string name="record_title">记录心情</string>
     <string name="record_date_today">今天 · %1$s</string>
@@ -39,6 +55,8 @@
     <!-- 时间线 -->
     <string name="timeline_title">时间线</string>
     <string name="timeline_entry_count">%1$d 条记录</string>
+    <string name="timeline_chart_title">最近记录</string>
+    <string name="timeline_chart_hint">最近 14 天的每一条记录，按真实时间排列；点按或滑动查看某一条</string>
     <string name="timeline_empty_title">还没有记录</string>
     <string name="timeline_empty_body">记下第一条心情，时间线就从这里开始。</string>
 
@@ -54,12 +72,20 @@
     <string name="range_7">近 7 天</string>
     <string name="range_30">近 30 天</string>
     <string name="range_90">近 90 天</string>
+    <string name="range_180">近半年</string>
+    <string name="range_365">近一年</string>
+
+    <!-- 走势粒度 -->
+    <string name="granularity_by_day">按天</string>
+    <string name="granularity_by_entry">按次</string>
 
     <!-- 趋势 -->
     <string name="trends_chart_title">心情走势</string>
     <string name="trends_chart_hint">点按或左右滑动可查看某一天</string>
+    <string name="trends_chart_entry_hint">每条记录按真实时间排列；点按或左右滑动查看某一条</string>
     <string name="trends_chart_no_record">无记录</string>
     <string name="trends_chart_description">%1$s 至 %2$s 的每日平均心情走势，其中 %3$d 天有记录</string>
+    <string name="trends_chart_entry_description">%1$s 至 %2$s 的每条记录走势，共 %3$d 条</string>
     <string name="stat_average">平均心情</string>
     <string name="stat_recorded">记录天数</string>
     <string name="stat_recorded_value">%1$d/%2$d 天</string>
@@ -80,4 +106,41 @@
     <string name="insights_summary_title">这段时间</string>
     <string name="insights_suggestions_title">给你的建议</string>
     <string name="insights_disclaimer">总结由本机根据你的记录自动生成，仅供参考，不能替代专业的医疗或心理评估。如果你长时间情绪低落、难以自行缓解，请和信任的人聊聊，或拨打全国心理援助热线 12356 寻求帮助。</string>
+
+    <!-- 设置 -->
+    <string name="settings_data_title">数据</string>
+    <string name="settings_data_hint">卸载应用会删除全部数据，建议定期备份。导出和备份保存在你选择的位置，应用不再申请存储权限。</string>
+    <string name="settings_export_csv">导出 CSV</string>
+    <string name="settings_export_csv_hint">把全部记录导出为表格，用 Excel 等工具查看</string>
+    <string name="settings_backup">备份</string>
+    <string name="settings_backup_hint">保存一个包含记录与自定义标签的 JSON 文件</string>
+    <string name="settings_restore">恢复备份</string>
+    <string name="settings_restore_hint">从备份文件恢复，会覆盖当前全部数据</string>
+    <string name="settings_restore_confirm_title">恢复这份备份？</string>
+    <string name="settings_restore_confirm_body">将写入 %1$d 条记录、%2$d 个自定义标签；另有 %3$d 条无法识别的数据会被跳过。当前数据会被覆盖，且无法恢复。</string>
+    <string name="settings_restore_failed">无法读取备份文件</string>
+    <string name="settings_restored">已恢复 %1$d 条记录（跳过 %2$d 条）</string>
+    <string name="settings_export_done">已保存导出文件</string>
+    <string name="settings_backup_done">备份已保存</string>
+    <string name="settings_permission_denied">没有通知权限，提醒无法弹出；可以在系统设置里重新开启</string>
+    <string name="settings_reminder_title">每日提醒</string>
+    <string name="settings_reminder_hint">每天在固定时间提醒你记录心情；当天已有记录时不会打扰</string>
+    <string name="settings_reminder_on">每天 %1$s 提醒</string>
+    <string name="settings_reminder_off">已关闭</string>
+    <string name="settings_reminder_pick_time">提醒时间</string>
+    <string name="settings_about_title">关于</string>
+    <string name="settings_version">版本</string>
+    <string name="settings_license">开源协议</string>
+    <string name="settings_repo">项目主页</string>
+    <string name="settings_repo_url" translatable="false">https://github.com/CSN8079/mood-tracker-android</string>
+
+    <!-- 提醒通知 -->
+    <string name="notification_channel_name">每日提醒</string>
+    <string name="notification_reminder_title">记一下现在的心情</string>
+    <string name="notification_reminder_body">花几秒选一个表情就行；今天还没有记录哦。</string>
+
+    <!-- 桌面小组件 -->
+    <string name="widget_description">今天的平均心情与最近 7 天的迷你曲线</string>
+    <string name="widget_stats">日均 %1$.1f · %2$d 条</string>
+    <string name="widget_no_entry_today">今天还没有记录</string>
 </resources>

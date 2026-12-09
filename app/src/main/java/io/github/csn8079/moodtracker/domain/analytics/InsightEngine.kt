@@ -123,8 +123,8 @@ object InsightEngine {
             ?.let { best ->
                 suggestions += Suggestion(
                     SuggestionKind.HIGHLIGHT,
-                    "多安排一点「${best.tag.label}」",
-                    "带有「${best.tag.label}」标签的 ${best.count} 条记录，平均心情比平时高出 ${format(best.average - average)}。" +
+                    "多安排一点「${best.label}」",
+                    "带有「${best.label}」标签的 ${best.count} 条记录，平均心情比平时高出 ${format(best.average - average)}。" +
                         "不妨把它多排进接下来的日程里。",
                 )
             }
@@ -136,8 +136,8 @@ object InsightEngine {
             ?.let { worst ->
                 suggestions += Suggestion(
                     SuggestionKind.CAUTION,
-                    "留意「${worst.tag.label}」带来的消耗",
-                    "出现「${worst.tag.label}」的日子里，平均心情比平时低 ${format(average - worst.average)}。" +
+                    "留意「${worst.label}」带来的消耗",
+                    "出现「${worst.label}」的日子里，平均心情比平时低 ${format(average - worst.average)}。" +
                         "下次再遇到，可以搭配一件让你放松的事，或者写下当时的想法。",
                 )
             }

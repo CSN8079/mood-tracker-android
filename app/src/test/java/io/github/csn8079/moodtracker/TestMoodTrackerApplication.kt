@@ -2,6 +2,9 @@ package io.github.csn8079.moodtracker
 
 import android.app.Application
 import androidx.room.Room
+import androidx.work.Configuration
+import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.csn8079.moodtracker.data.MoodDatabase
 import java.time.LocalDate
 
@@ -23,6 +26,11 @@ class TestMoodTrackerApplication : MoodTrackerApplication() {
         super.onCreate()
         testContainer = AppContainer(
             Room.inMemoryDatabaseBuilder(this, MoodDatabase::class.java).allowMainThreadQueries().build(),
+        )
+        // MainActivity 会调度小组件的每日刷新；测试里用同步执行器的测试版 WorkManager
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            this,
+            Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
         )
     }
 }

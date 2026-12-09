@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#4E4EC9</color>
+
+    <!-- 桌面小组件 -->
+    <color name="widget_background">#F2EFF7</color>
+    <color name="widget_text">#1C1B20</color>
+    <color name="widget_text_secondary">#5F5D68</color>
 </resources>

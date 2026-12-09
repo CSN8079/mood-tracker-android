@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Lightbulb
@@ -18,6 +19,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,14 +43,17 @@ import io.github.csn8079.moodtracker.ui.insights.InsightsScreen
 import io.github.csn8079.moodtracker.ui.record.RecordEvent
 import io.github.csn8079.moodtracker.ui.record.RecordScreen
 import io.github.csn8079.moodtracker.ui.record.RecordViewModel
+import io.github.csn8079.moodtracker.ui.settings.SettingsScreen
 import io.github.csn8079.moodtracker.ui.stats.StatsViewModel
 import io.github.csn8079.moodtracker.ui.timeline.EntryEditScreen
 import io.github.csn8079.moodtracker.ui.timeline.EntryEditViewModel
 import io.github.csn8079.moodtracker.ui.timeline.TimelineScreen
 import io.github.csn8079.moodtracker.ui.timeline.TimelineViewModel
 import io.github.csn8079.moodtracker.ui.trends.TrendsScreen
+import io.github.csn8079.moodtracker.widget.MoodWidgetProvider
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** 路由表。编辑页的路径由 [edit] 拼出来。 */
 object Routes {
@@ -56,6 +61,7 @@ object Routes {
     const val TIMELINE = "timeline"
     const val TRENDS = "trends"
     const val INSIGHTS = "insights"
+    const val SETTINGS = "settings"
     const val EDIT = "edit/{id}"
 
     fun edit(id: Long): String = "edit/$id"
@@ -72,6 +78,7 @@ private val TOP_LEVEL_DESTINATIONS = listOf(
     TopLevelDestination(Routes.TIMELINE, R.string.tab_timeline, Icons.Rounded.Timeline),
     TopLevelDestination(Routes.TRENDS, R.string.tab_trends, Icons.AutoMirrored.Rounded.TrendingUp),
     TopLevelDestination(Routes.INSIGHTS, R.string.tab_insights, Icons.Rounded.Lightbulb),
+    TopLevelDestination(Routes.SETTINGS, R.string.tab_settings, Icons.Rounded.Settings),
 )
 
 private val TOP_LEVEL_ROUTES = TOP_LEVEL_DESTINATIONS.map { it.route }.toSet()
@@ -93,6 +100,11 @@ fun MoodTrackerApp(container: AppContainer, clock: () -> LocalDate = { LocalDate
         { message -> scope.launch { snackbarHostState.showSnackbar(message) } }
     }
     val goToRecord: () -> Unit = { navController.navigateTopLevel(Routes.RECORD) }
+
+    // 有桌面小部件时，数据一变就刷新它；没有小部件时 updateAll 直接返回
+    LaunchedEffect(container) {
+        container.repository.entries.collect { MoodWidgetProvider.updateAll(context) }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -132,10 +144,13 @@ fun MoodTrackerApp(container: AppContainer, clock: () -> LocalDate = { LocalDate
                 )
             }
             composable(Routes.TRENDS) {
-                TrendsScreen(viewModel = statsViewModel, onRecordClick = goToRecord)
+                TrendsScreen(viewModel = statsViewModel, zone = ZoneId.systemDefault(), onRecordClick = goToRecord)
             }
             composable(Routes.INSIGHTS) {
                 InsightsScreen(viewModel = statsViewModel, onRecordClick = goToRecord)
+            }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(container = container)
             }
             composable(
                 route = Routes.EDIT,

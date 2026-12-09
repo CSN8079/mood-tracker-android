@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 桌面小组件（深色模式） -->
+    <color name="widget_background">#201F26</color>
+    <color name="widget_text">#E7E4EE</color>
+    <color name="widget_text_secondary">#A5A1AF</color>
+</resources>

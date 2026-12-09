@@ -1,10 +1,12 @@
 package io.github.csn8079.moodtracker.ui.record
 
+import io.github.csn8079.moodtracker.data.AddTagResult
 import io.github.csn8079.moodtracker.data.MoodRepository
 import io.github.csn8079.moodtracker.domain.model.MoodLevel
 import io.github.csn8079.moodtracker.domain.model.MoodLevel.GOOD
 import io.github.csn8079.moodtracker.domain.model.MoodLevel.NEUTRAL
 import io.github.csn8079.moodtracker.domain.model.Tag
+import io.github.csn8079.moodtracker.util.FakeCustomTagDao
 import io.github.csn8079.moodtracker.util.FakeMoodEntryDao
 import io.github.csn8079.moodtracker.util.Fixtures
 import io.github.csn8079.moodtracker.util.Fixtures.TODAY
@@ -29,12 +31,15 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecordViewModelTest {
     private val dao = FakeMoodEntryDao()
+    private val customTags = FakeCustomTagDao()
+    private lateinit var repository: MoodRepository
     private lateinit var viewModel: RecordViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        viewModel = RecordViewModel(MoodRepository(dao), Fixtures.ZONE) { TODAY }
+        repository = MoodRepository(dao, customTags)
+        viewModel = RecordViewModel(repository, Fixtures.ZONE) { TODAY }
     }
 
     @After
@@ -49,6 +54,8 @@ class RecordViewModelTest {
         assertEquals(TODAY, state.date)
         assertNull(state.mood)
         assertFalse(state.canSave)
+        // 标签目录里至少有内置标签
+        assertTrue(state.catalog.any { it.id == Tag.WORK.id && it.builtin })
         viewModel.save()
         advanceUntilIdle()
         assertEquals(0, dao.count())
@@ -58,8 +65,8 @@ class RecordViewModelTest {
     fun savingWritesTheEntryThenClearsTheForm() = runTest {
         viewModel.selectMood(GOOD)
         viewModel.updateNote("  散步很舒服  ")
-        viewModel.toggleTag(Tag.EXERCISE)
-        viewModel.toggleTag(Tag.SLEEP)
+        viewModel.toggleTag(Tag.EXERCISE.id)
+        viewModel.toggleTag(Tag.SLEEP.id)
         advanceUntilIdle()
 
         viewModel.save()
@@ -69,7 +76,7 @@ class RecordViewModelTest {
         val state = viewModel.uiState.value
         assertNull(state.mood)
         assertEquals("", state.note)
-        assertEquals(emptySet<Tag>(), state.tags)
+        assertEquals(emptySet<String>(), state.tags)
         assertEquals(TODAY, state.date)
         assertFalse(state.isSaving)
 
@@ -90,10 +97,29 @@ class RecordViewModelTest {
 
     @Test
     fun togglingATagTwiceDeselectsIt() = runTest {
-        viewModel.toggleTag(Tag.FAMILY)
-        assertEquals(setOf(Tag.FAMILY), viewModel.uiState.value.tags)
-        viewModel.toggleTag(Tag.FAMILY)
-        assertEquals(emptySet<Tag>(), viewModel.uiState.value.tags)
+        viewModel.toggleTag(Tag.FAMILY.id)
+        assertEquals(setOf(Tag.FAMILY.id), viewModel.uiState.value.tags)
+        viewModel.toggleTag(Tag.FAMILY.id)
+        assertEquals(emptySet<String>(), viewModel.uiState.value.tags)
+    }
+
+    @Test
+    fun aCustomTagCanBeAddedAndDeleted() = runTest {
+        advanceUntilIdle()
+        assertNull(viewModel.createTag("咖啡"))
+        advanceUntilIdle()
+        val created = viewModel.uiState.value.catalog.last { !it.builtin }
+        assertEquals("咖啡", created.label)
+        assertTrue(created.id in viewModel.uiState.value.tagLabels.keys)
+
+        assertEquals("已经有同名的标签了", viewModel.createTag(" 咖啡 "))
+        assertEquals("名称不能为空", viewModel.createTag("   "))
+
+        viewModel.toggleTag(created.id)
+        viewModel.deleteTag(created)
+        advanceUntilIdle()
+        assertEquals(0, customTags.count())
+        assertFalse(created.id in viewModel.uiState.value.tags)
     }
 
     @Test
@@ -130,7 +156,7 @@ class RecordViewModelTest {
     @Test
     fun comingBackOnANewDayMovesTheFormToTheNewToday() = runTest {
         var now = TODAY
-        val viewModel = RecordViewModel(MoodRepository(dao), Fixtures.ZONE) { now }
+        val viewModel = RecordViewModel(MoodRepository(dao, customTags), Fixtures.ZONE) { now }
         advanceUntilIdle()
 
         // 应用在后台跨过午夜，回到前台
@@ -149,7 +175,7 @@ class RecordViewModelTest {
     @Test
     fun aBackfillDateIsKeptWhenTheDayChanges() = runTest {
         var now = TODAY
-        val viewModel = RecordViewModel(MoodRepository(dao), Fixtures.ZONE) { now }
+        val viewModel = RecordViewModel(MoodRepository(dao, customTags), Fixtures.ZONE) { now }
         val backfill = TODAY.minusDays(3)
         viewModel.changeDate(backfill)
 
@@ -166,7 +192,7 @@ class RecordViewModelTest {
 
     @Test
     fun refreshingOnTheSameDayLeavesTheDraftAlone() = runTest {
-        val viewModel = RecordViewModel(MoodRepository(dao), Fixtures.ZONE) { TODAY }
+        val viewModel = RecordViewModel(MoodRepository(dao, customTags), Fixtures.ZONE) { TODAY }
         viewModel.selectMood(GOOD)
         viewModel.updateNote("还没写完的草稿")
         val before = viewModel.uiState.value

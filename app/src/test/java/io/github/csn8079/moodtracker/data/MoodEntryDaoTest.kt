@@ -72,7 +72,7 @@ class MoodEntryDaoTest {
 
         val stored = dao.getById(id)!!
         assertEquals(original.copy(id = 0), stored.copy(id = 0))
-        assertEquals(listOf(Tag.EXERCISE, Tag.FRIENDS), stored.tagList)
+        assertEquals(listOf(Tag.EXERCISE.id, Tag.FRIENDS.id), stored.tagIds)
         assertEquals(4, stored.level.score)
         assertEquals(day, stored.date)
         assertEquals(LocalTime.of(13, 45), stored.time(ZoneId.of("Asia/Shanghai")))
@@ -96,7 +96,7 @@ class MoodEntryDaoTest {
         val updated = dao.getById(id)!!
         assertEquals(GOOD.score, updated.mood)
         assertEquals("改之后", updated.note)
-        assertEquals(listOf(Tag.REST), updated.tagList)
+        assertEquals(listOf(Tag.REST.id), updated.tagIds)
         assertEquals(day.minusDays(1), updated.date)
         assertEquals(1, dao.count())
     }

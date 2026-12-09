@@ -2,7 +2,6 @@ package io.github.csn8079.moodtracker.domain.analytics
 
 import io.github.csn8079.moodtracker.data.MoodEntry
 import io.github.csn8079.moodtracker.domain.model.MoodLevel
-import io.github.csn8079.moodtracker.domain.model.Tag
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -11,10 +10,13 @@ import kotlin.math.pow
 /** 走势图上的一个点：每天一个，没有记录时 [average] 为 null。 */
 data class DayPoint(val date: LocalDate, val average: Double?, val count: Int)
 
+/** 按次的走势点：一条记录一个，[time] 是记录时刻（Unix 毫秒）。 */
+data class EntryPoint(val time: Long, val score: Int)
+
 enum class Trend { RISING, FALLING, STABLE }
 
-/** 某个标签下的记录数与平均分。 */
-data class TagStat(val tag: Tag, val count: Int, val average: Double)
+/** 某个标签下的记录数与平均分。[label] 由目录解析，未登记的标签不会进入统计。 */
+data class TagStat(val id: String, val label: String, val count: Int, val average: Double)
 
 /** 某个星期几的记录天数与平均分。 */
 data class WeekdayStat(val dayOfWeek: DayOfWeek, val days: Int, val average: Double)
@@ -41,6 +43,8 @@ class PeriodStats internal constructor(
     val from: LocalDate,
     val to: LocalDate,
     val entries: List<MoodEntry>,
+    /** 标签 id → 显示名；只统计目录里登记过的标签。 */
+    val tagLabels: Map<String, String> = emptyMap(),
 ) {
     val totalDays: Int = ChronoUnit.DAYS.between(from, to).toInt() + 1
 
@@ -67,6 +71,9 @@ class PeriodStats internal constructor(
             DayPoint(date = date, average = day?.average, count = day?.entries?.size ?: 0)
         }
     }
+
+    /** 区间内每一条记录的走势点，按时间升序；一天内的多次起伏都能看出来。 */
+    val entryPoints: List<EntryPoint> = entries.sortedBy { it.createdAt }.map { EntryPoint(it.createdAt, it.mood) }
 
     /** 对每日平均分做线性回归，换算成整个区间的首尾变化量；记录天数不足时为 null。 */
     val trendChange: Double? = run {
@@ -106,13 +113,13 @@ class PeriodStats internal constructor(
             WeekdayStat(dayOfWeek, list.size, dayEntries.sumOf { it.mood } / dayEntries.size.toDouble())
         }
 
-    /** 各标签的记录数与平均分，按记录数从多到少排列。 */
-    val tagStats: List<TagStat> = Tag.entries.mapNotNull { tag ->
-        val matched = entries.filter { tag in it.tagList }
+    /** 各标签的记录数与平均分，按记录数从多到少排列。[tagLabels] 提供目录里的显示名。 */
+    val tagStats: List<TagStat> = tagLabels.keys.mapNotNull { id ->
+        val matched = entries.filter { id in it.tagIds }
         if (matched.isEmpty()) {
             null
         } else {
-            TagStat(tag, matched.size, matched.sumOf { it.mood } / matched.size.toDouble())
+            TagStat(id, tagLabels.getValue(id), matched.size, matched.sumOf { it.mood } / matched.size.toDouble())
         }
     }.sortedByDescending { it.count }
 }
@@ -132,8 +139,12 @@ object MoodAnalytics {
     fun inRange(entries: List<MoodEntry>, from: LocalDate, to: LocalDate): List<MoodEntry> =
         entries.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
 
-    fun summarize(entries: List<MoodEntry>, from: LocalDate, to: LocalDate): PeriodStats =
-        PeriodStats(from, to, inRange(entries, from, to))
+    fun summarize(
+        entries: List<MoodEntry>,
+        from: LocalDate,
+        to: LocalDate,
+        tagLabels: Map<String, String> = emptyMap(),
+    ): PeriodStats = PeriodStats(from, to, inRange(entries, from, to), tagLabels)
 
     /**
      * 截止到 [today] 的连续记录天数。
