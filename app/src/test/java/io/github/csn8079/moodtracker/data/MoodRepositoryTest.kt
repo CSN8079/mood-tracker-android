@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +43,7 @@ class MoodRepositoryTest {
     fun setUp() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         database = Room.inMemoryDatabaseBuilder(context, MoodDatabase::class.java).allowMainThreadQueries().build()
-        repository = MoodRepository(database.moodEntryDao())
+        repository = MoodRepository(database.moodEntryDao(), database.customTagDao())
     }
 
     @After
@@ -51,7 +53,7 @@ class MoodRepositoryTest {
 
     @Test
     fun addStoresTheLocalDateAndTheInstant() = runBlocking {
-        val id = repository.add(GREAT, "很棒的一天", setOf(SLEEP, EXERCISE), date, LocalTime.of(21, 30), zone)
+        val id = repository.add(GREAT, "很棒的一天", setOf(SLEEP.id, EXERCISE.id), date, LocalTime.of(21, 30), zone)
 
         val stored = repository.get(id)!!
         assertEquals(GREAT.score, stored.mood)
@@ -64,7 +66,7 @@ class MoodRepositoryTest {
         assertEquals("很棒的一天", stored.note)
         // 标签按目录顺序保存，而不是按点选顺序
         assertEquals("exercise,sleep", stored.tags)
-        assertEquals(listOf(EXERCISE, SLEEP), stored.tagList)
+        assertEquals(listOf(EXERCISE.id, SLEEP.id), stored.tagIds)
     }
 
     @Test
@@ -84,18 +86,18 @@ class MoodRepositoryTest {
 
     @Test
     fun updateKeepsTheTimeOfDayWhenTheDateChanges() = runBlocking {
-        val id = repository.add(LOW, "原来", setOf(WORK), date, LocalTime.of(19, 45), zone)
+        val id = repository.add(LOW, "原来", setOf(WORK.id), date, LocalTime.of(19, 45), zone)
         val original = repository.get(id)!!
         val anotherDay = date.minusDays(5)
 
-        repository.update(original, GREAT, "现在", setOf(FRIENDS), anotherDay, zone)
+        repository.update(original, GREAT, "现在", setOf(FRIENDS.id), anotherDay, zone)
 
         val updated = repository.get(id)!!
         assertEquals(anotherDay, updated.date)
         assertEquals(19 * 60 + 45, updated.time(zone).toSecondOfDay() / 60)
         assertEquals(GREAT.score, updated.level.score)
         assertEquals("现在", updated.note)
-        assertEquals(listOf(FRIENDS), updated.tagList)
+        assertEquals(listOf(FRIENDS.id), updated.tagIds)
         assertEquals(1, repository.entries.first().size)
     }
 
@@ -105,5 +107,40 @@ class MoodRepositoryTest {
         repository.delete(id)
         assertNull(repository.get(id))
         assertEquals(emptyList<MoodEntry>(), repository.entries.first())
+    }
+
+    @Test
+    fun customTagsJoinTheCatalogAndRejectDuplicates() = runBlocking {
+        assertEquals(AddTagResult.Invalid, repository.addCustomTag("   "))
+        val added = repository.addCustomTag("咖啡") as AddTagResult.Added
+        assertEquals("咖啡", added.tag.label)
+        assertEquals(AddTagResult.Duplicate, repository.addCustomTag("咖啡"))
+        // 内置标签的同名标签也不允许
+        assertEquals(AddTagResult.Duplicate, repository.addCustomTag(Tag.WORK.label))
+
+        val catalog = repository.catalog.first()
+        assertEquals(Tag.entries.size + 1, catalog.size)
+        assertEquals("咖啡", catalog.last().label)
+        assertFalse(catalog.last().builtin)
+
+        // 删除后目录恢复，记录不受影响
+        repository.deleteCustomTag(added.tag.id)
+        assertEquals(Tag.entries.size, repository.catalog.first().size)
+    }
+
+    @Test
+    fun restoreReplacesEverythingInOneGo() = runBlocking {
+        repository.add(LOW, "旧数据", emptySet(), date, LocalTime.NOON, zone)
+        repository.addCustomTag("旧标签")
+
+        val entry = MoodEntry(mood = 4, note = "恢复的", tags = "work,u_new", epochDay = date.toEpochDay(), createdAt = 1L)
+        val tag = CustomTagEntity(id = "u_new", label = "新标签", createdAt = 1L, sort = 1)
+        repository.restore(listOf(entry), listOf(tag))
+
+        val stored = repository.entries.first()
+        assertEquals(listOf(entry.copy(id = stored.single().id)), stored)
+        assertEquals(listOf(tag), database.customTagDao().getAll())
+        val catalog = repository.catalog.first()
+        assertTrue(catalog.any { it.id == "u_new" && it.label == "新标签" })
     }
 }

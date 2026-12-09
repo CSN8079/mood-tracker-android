@@ -21,7 +21,7 @@ object Fixtures {
     ): MoodEntry = MoodEntry(
         mood = mood,
         note = note,
-        tags = Tag.encode(tags.toList()),
+        tags = Tag.encode(tags.map { it.id }),
         epochDay = date.toEpochDay(),
         createdAt = time.atZone(ZONE).toInstant().toEpochMilli(),
     )

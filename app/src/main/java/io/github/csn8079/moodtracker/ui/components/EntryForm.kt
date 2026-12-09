@@ -12,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.csn8079.moodtracker.R
 import io.github.csn8079.moodtracker.domain.model.MoodLevel
-import io.github.csn8079.moodtracker.domain.model.Tag
+import io.github.csn8079.moodtracker.domain.model.MoodTag
 
 /**
  * 新建记录和编辑记录共用的表单：心情、笔记、标签。
@@ -22,10 +22,13 @@ import io.github.csn8079.moodtracker.domain.model.Tag
 fun EntryFormFields(
     selectedMood: MoodLevel?,
     note: String,
-    selectedTags: Set<Tag>,
+    catalog: List<MoodTag>,
+    selectedTags: Set<String>,
     onSelectMood: (MoodLevel) -> Unit,
     onNoteChange: (String) -> Unit,
-    onToggleTag: (Tag) -> Unit,
+    onToggleTag: (String) -> Unit,
+    onCreateTag: suspend (String) -> String?,
+    onDeleteTag: (MoodTag) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
@@ -49,7 +52,14 @@ fun EntryFormFields(
             )
         }
         SectionCard(title = stringResource(R.string.record_tags_title)) {
-            TagPicker(selected = selectedTags, onToggle = onToggleTag, enabled = enabled)
+            TagPicker(
+                catalog = catalog,
+                selected = selectedTags,
+                onToggle = onToggleTag,
+                onCreate = onCreateTag,
+                onDelete = onDeleteTag,
+                enabled = enabled,
+            )
         }
     }
 }

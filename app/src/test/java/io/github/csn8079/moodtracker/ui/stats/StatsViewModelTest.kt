@@ -3,6 +3,7 @@ package io.github.csn8079.moodtracker.ui.stats
 import io.github.csn8079.moodtracker.data.MoodRepository
 import io.github.csn8079.moodtracker.domain.analytics.Trend
 import io.github.csn8079.moodtracker.domain.model.Tag
+import io.github.csn8079.moodtracker.util.FakeCustomTagDao
 import io.github.csn8079.moodtracker.util.FakeMoodEntryDao
 import io.github.csn8079.moodtracker.util.Fixtures.TODAY
 import io.github.csn8079.moodtracker.util.Fixtures.entry
@@ -32,7 +33,7 @@ class StatsViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        viewModel = StatsViewModel(MoodRepository(dao)) { TODAY }
+        viewModel = StatsViewModel(MoodRepository(dao, FakeCustomTagDao())) { TODAY }
     }
 
     @After
@@ -104,7 +105,7 @@ class StatsViewModelTest {
         var now = TODAY
         dao.insert(entry(4, TODAY))
         // 换成一个能手动拨动的时钟
-        viewModel = StatsViewModel(MoodRepository(dao)) { now }
+        viewModel = StatsViewModel(MoodRepository(dao, FakeCustomTagDao())) { now }
         subscribeAndIdle()
         assertEquals(TODAY.minusDays(29), viewModel.uiState.value.current?.from)
         assertEquals(1, viewModel.uiState.value.streak)

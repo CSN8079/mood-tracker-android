@@ -22,6 +22,10 @@ class FakeMoodEntryDao : MoodEntryDao {
         return id
     }
 
+    override suspend fun insertAll(entries: List<MoodEntry>) {
+        entries.forEach { insert(it) }
+    }
+
     override suspend fun update(entry: MoodEntry) {
         val index = records.indexOfFirst { it.id == entry.id }
         require(index >= 0) { "记录不存在：${entry.id}" }
@@ -33,7 +37,19 @@ class FakeMoodEntryDao : MoodEntryDao {
         if (records.removeAll { it.id == id }) changes.value += 1
     }
 
+    override suspend fun deleteAll() {
+        if (records.isNotEmpty()) changes.value += 1
+        records.clear()
+    }
+
     override suspend fun count(): Int = records.size
+
+    override suspend fun countOnDay(epochDay: Long): Int = records.count { it.epochDay == epochDay }
+
+    override suspend fun replaceAll(entries: List<MoodEntry>) {
+        deleteAll()
+        insertAll(entries)
+    }
 
     private fun sorted(): List<MoodEntry> =
         records.sortedWith(compareByDescending<MoodEntry> { it.epochDay }.thenByDescending { it.createdAt })

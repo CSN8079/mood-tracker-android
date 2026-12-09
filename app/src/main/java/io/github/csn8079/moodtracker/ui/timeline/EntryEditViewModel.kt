@@ -2,10 +2,11 @@ package io.github.csn8079.moodtracker.ui.timeline
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.csn8079.moodtracker.data.AddTagResult
 import io.github.csn8079.moodtracker.data.MoodEntry
 import io.github.csn8079.moodtracker.data.MoodRepository
 import io.github.csn8079.moodtracker.domain.model.MoodLevel
-import io.github.csn8079.moodtracker.domain.model.Tag
+import io.github.csn8079.moodtracker.domain.model.MoodTag
 import io.github.csn8079.moodtracker.ui.TodayAware
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -25,13 +27,19 @@ data class EntryEditUiState(
     val createdAt: Long = 0L,
     val mood: MoodLevel? = null,
     val note: String = "",
-    val tags: Set<Tag> = emptySet(),
+    /** 选中的标签 id。 */
+    val tags: Set<String> = emptySet(),
+    /** 标签目录：内置 + 自定义。 */
+    val catalog: List<MoodTag> = emptyList(),
     val date: LocalDate? = null,
     val isSaving: Boolean = false,
     val confirmDelete: Boolean = false,
     /** 系统当前的日期，决定最晚能改到哪一天。 */
     val today: LocalDate = LocalDate.now(),
 ) {
+    /** 原始记录的标签显示名。 */
+    val tagLabels: Map<String, String> get() = catalog.associate { it.id to it.label }
+
     val canSave: Boolean get() = !loading && mood != null && date != null && !isSaving
 }
 
@@ -65,6 +73,7 @@ class EntryEditViewModel(
     init {
         viewModelScope.launch {
             val entry = repository.get(entryId)
+            val catalog = repository.catalog.first()
             if (entry == null) {
                 finished = true
                 _events.send(EntryEditEvent.NotFound)
@@ -77,7 +86,8 @@ class EntryEditViewModel(
                     createdAt = entry.createdAt,
                     mood = entry.level,
                     note = entry.note,
-                    tags = entry.tagList.toSet(),
+                    tags = entry.tagIds.toSet(),
+                    catalog = catalog,
                     date = entry.date,
                 )
             }
@@ -88,8 +98,24 @@ class EntryEditViewModel(
 
     fun updateNote(text: String) = _uiState.update { it.copy(note = text.take(MoodRepository.MAX_NOTE_LENGTH)) }
 
-    fun toggleTag(tag: Tag) = _uiState.update { state ->
-        state.copy(tags = if (tag in state.tags) state.tags - tag else state.tags + tag)
+    fun toggleTag(id: String) = _uiState.update { state ->
+        state.copy(tags = if (id in state.tags) state.tags - id else state.tags + id)
+    }
+
+    /** 新建自定义标签；返回错误提示，成功返回 null。 */
+    suspend fun createTag(rawLabel: String): String? = when (val result = repository.addCustomTag(rawLabel)) {
+        is AddTagResult.Added -> null
+        AddTagResult.Duplicate -> "已经有同名的标签了"
+        AddTagResult.Invalid -> "名称不能为空"
+    }
+
+    /** 删除自定义标签；选中状态里也把它去掉。 */
+    fun deleteTag(tag: MoodTag) {
+        if (tag.builtin) return
+        viewModelScope.launch {
+            repository.deleteCustomTag(tag.id)
+            _uiState.update { it.copy(tags = it.tags - tag.id) }
+        }
     }
 
     /** 修改记录所属的日期；不允许选到今天以后。 */

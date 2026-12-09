@@ -18,8 +18,8 @@ class InsightEngineTest {
 
     /** 以“今天”往前 30 天为当前区间，默认不带上一个区间。 */
     private fun report(vararg entries: MoodEntry, previous: List<MoodEntry> = emptyList()): InsightReport {
-        val current = MoodAnalytics.summarize(entries.toList(), from, today)
-        val earlier = MoodAnalytics.summarize(previous, from.minusDays(30), from.minusDays(1))
+        val current = MoodAnalytics.summarize(entries.toList(), from, today, Tag.labelMap())
+        val earlier = MoodAnalytics.summarize(previous, from.minusDays(30), from.minusDays(1), Tag.labelMap())
         return InsightEngine.generate(current, earlier, streak = 0)
     }
 
@@ -176,7 +176,7 @@ class InsightEngineTest {
     fun aLongStreakIsAcknowledged() {
         val moods = IntArray(15) { if (it % 2 == 0) 4 else 3 }
         val report = InsightEngine.generate(
-            current = MoodAnalytics.summarize(daysAgo(*moods), from, today),
+            current = MoodAnalytics.summarize(daysAgo(*moods), from, today, Tag.labelMap()),
             previous = null,
             streak = 8,
         )

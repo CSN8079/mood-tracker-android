@@ -38,21 +38,23 @@ import io.github.csn8079.moodtracker.R
 import io.github.csn8079.moodtracker.domain.analytics.PeriodStats
 import io.github.csn8079.moodtracker.domain.analytics.TagStat
 import io.github.csn8079.moodtracker.domain.model.MoodLevel
-import io.github.csn8079.moodtracker.domain.model.Tag
 import io.github.csn8079.moodtracker.ui.components.EmptyState
+import io.github.csn8079.moodtracker.ui.components.GranularitySelector
 import io.github.csn8079.moodtracker.ui.components.RangeSelector
 import io.github.csn8079.moodtracker.ui.components.ScreenScaffold
 import io.github.csn8079.moodtracker.ui.components.SectionCard
 import io.github.csn8079.moodtracker.ui.components.formatScore
-import io.github.csn8079.moodtracker.ui.components.icon
+import io.github.csn8079.moodtracker.ui.components.moodTagIcon
 import io.github.csn8079.moodtracker.ui.RefreshTodayOnResume
 import io.github.csn8079.moodtracker.ui.stats.StatsViewModel
+import io.github.csn8079.moodtracker.ui.components.TrendGranularity
 import io.github.csn8079.moodtracker.ui.theme.tint
 import io.github.csn8079.moodtracker.ui.util.monthDay
+import java.time.ZoneId
 
-/** 趋势页：走势图、关键指标、心情构成和标签分析。 */
+/** 趋势页：走势图（按天或按次）、关键指标、心情构成和标签分析。 */
 @Composable
-fun TrendsScreen(viewModel: StatsViewModel, onRecordClick: () -> Unit) {
+fun TrendsScreen(viewModel: StatsViewModel, zone: ZoneId, onRecordClick: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val stats = state.current
     // 应用可能留在后台跨过一天，回到前台时把统计区间挪到新的“今天”
@@ -68,6 +70,7 @@ fun TrendsScreen(viewModel: StatsViewModel, onRecordClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             RangeSelector(selectedDays = state.rangeDays, onSelect = viewModel::setRange)
+            GranularitySelector(selected = state.granularity, onSelect = viewModel::setGranularity)
 
             if (stats == null || stats.entries.isEmpty()) {
                 EmptyState(
@@ -79,9 +82,19 @@ fun TrendsScreen(viewModel: StatsViewModel, onRecordClick: () -> Unit) {
                 )
             } else {
                 SectionCard(title = stringResource(R.string.trends_chart_title)) {
-                    MoodTrendChart(points = stats.points)
+                    if (state.granularity == TrendGranularity.BY_ENTRY) {
+                        MoodEntryChart(points = stats.entryPoints, zone = zone)
+                    } else {
+                        MoodTrendChart(points = stats.points)
+                    }
                     Text(
-                        text = stringResource(R.string.trends_chart_hint),
+                        text = stringResource(
+                            if (state.granularity == TrendGranularity.BY_ENTRY) {
+                                R.string.trends_chart_entry_hint
+                            } else {
+                                R.string.trends_chart_hint
+                            },
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -247,14 +260,14 @@ private fun TagMoodRow(stat: TagStat) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TagIcon(tag = stat.tag)
+        TagIcon(id = stat.id)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stat.tag.label,
+                    text = stat.label,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
@@ -290,7 +303,7 @@ private fun TagMoodRow(stat: TagStat) {
 
 /** 标签图标放在浅色圆底上，和表单里的标签选择保持一致的感觉。 */
 @Composable
-private fun TagIcon(tag: Tag, modifier: Modifier = Modifier) {
+private fun TagIcon(id: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(34.dp)
@@ -299,7 +312,7 @@ private fun TagIcon(tag: Tag, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = tag.icon,
+            imageVector = moodTagIcon(id),
             contentDescription = null,
             modifier = Modifier.size(18.dp),
             tint = MaterialTheme.colorScheme.onPrimaryContainer,

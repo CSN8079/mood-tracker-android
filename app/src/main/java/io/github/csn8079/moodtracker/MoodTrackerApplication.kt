@@ -9,12 +9,14 @@ import java.time.LocalDate
 
 /** 应用的依赖容器：数据库与仓库在整个进程里只创建一次。 */
 class AppContainer(database: MoodDatabase) {
-    val repository: MoodRepository = MoodRepository(database.moodEntryDao())
+    val repository: MoodRepository = MoodRepository(database.moodEntryDao(), database.customTagDao())
 
     companion object {
         /** 正式环境使用：数据库落盘到应用自己的目录里。 */
         fun create(context: Context): AppContainer = AppContainer(
-            Room.databaseBuilder(context.applicationContext, MoodDatabase::class.java, MoodDatabase.NAME).build(),
+            Room.databaseBuilder(context.applicationContext, MoodDatabase::class.java, MoodDatabase.NAME)
+                .addMigrations(MoodDatabase.MIGRATION_1_2)
+                .build(),
         )
     }
 }
